@@ -1,0 +1,25 @@
+[Unit]
+Description=Antarctic application
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=antarctic
+Group=antarctic
+WorkingDirectory=/opt/antarctic
+EnvironmentFile=/opt/antarctic/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/opt/antarctic/.venv/bin/python /opt/antarctic/run.py --check-services
+ExecStart=/opt/antarctic/.venv/bin/python /opt/antarctic/run.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

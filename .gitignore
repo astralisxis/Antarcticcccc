@@ -1,0 +1,38 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials/
+.cloudflared/
+
+# Dependencies and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+node_modules/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+coverage/
+.coverage
+
+# Customer artifacts, runtime state and logs
+runtime/
+storage/
+backups/
+*.session
+*.session-journal
+*.tdata
+tdata/
+*.log
+
+# Editors / host
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,59 @@
+name: Infrastructure checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  infrastructure:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: antarctic_ci
+          POSTGRES_USER: antarctic
+          POSTGRES_PASSWORD: ci-only-local-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U antarctic -d antarctic_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      APP_ENV: test
+      ANTARCTIC_INTEGRATION: "1"
+      DATABASE_URL: postgresql+psycopg://antarctic:ci-only-local-password@127.0.0.1:5432/antarctic_ci
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m ruff check .
+      - run: python run.py --check
+      - run: python run.py --migrate
+      - run: python run.py --check-services
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/site_flow.test.cjs
+      - name: Check deployment configuration
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Build deployment image
+        run: docker build -t antarctic-ci .

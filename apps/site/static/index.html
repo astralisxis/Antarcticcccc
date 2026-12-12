@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Antarctic</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script defer src="/assets/site.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="/">Antarctic</a><a href="/account">Личный кабинет</a></header>
+  <main>
+    <section id="home" hidden>
+      <p class="eyebrow">ANTARCTIC</p>
+      <h1>Магазин готовится к открытию</h1>
+      <p>Здесь появятся каталог, заказы и поддержка. Создать личный кабинет можно уже сейчас.</p>
+      <a class="button" href="/login">Войти в кабинет</a>
+    </section>
+    <section id="login" hidden>
+      <p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
+      <h1>Войти в Antarctic</h1>
+      <p>Выберите удобный способ входа.</p>
+      <div class="actions">
+        <button id="telegram" disabled>Войти через Telegram</button>
+        <button id="google" disabled>Войти с Google</button>
+      </div>
+      <p id="availability" class="muted"></p>
+      <div id="telegram-flow" hidden>
+        <h2>Подтвердите вход в боте</h2>
+        <p>Сверьте код и нажмите «Подтвердить вход» в Telegram.</p>
+        <code id="login-code"></code>
+        <p><a id="bot-link" target="_blank" rel="noopener noreferrer">Открыть бота</a></p>
+        <p class="muted">Код действует 5 минут. Эта вкладка откроет кабинет после подтверждения.</p>
+      </div>
+    </section>
+    <section id="account" hidden>
+      <p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
+      <h1>Ваш баланс</h1>
+      <p class="balance" id="available-balance">…</p>
+      <p id="reserved-balance" class="muted"></p>
+      <dl><dt>Номер кабинета</dt><dd id="account-id"></dd><dt>Способ входа</dt><dd id="providers"></dd></dl>
+      <p>Каталог, пополнение и покупки появятся после открытия магазина.</p>
+      <button class="secondary" id="logout">Выйти</button>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <noscript>Для входа включите JavaScript.</noscript>
+</body>
+</html>

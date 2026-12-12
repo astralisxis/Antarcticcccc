@@ -1,0 +1,9 @@
+# Справочник для remotely managed Cloudflare Tunnel Dashboard.
+# Не загружается Compose: actual ingress хранится в Cloudflare.
+# Замените panel.example.net отдельным доменом и настройте Access.
+ingress:
+  - hostname: antarctic.cfd
+    service: http://app:8000
+  - hostname: panel.example.net
+    service: http://app:8001
+  - service: http_status:404
