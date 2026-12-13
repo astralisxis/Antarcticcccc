@@ -24,7 +24,8 @@ def free_port():
     os.environ.get("ANTARCTIC_INTEGRATION") != "1" or sys.platform == "win32",
     reason="Requires real migrated PostgreSQL, Redis and POSIX signals (CI)",
 )
-def test_single_entrypoint_serves_both_apis_and_stops_on_sigterm(tmp_path):
+@pytest.mark.parametrize("launcher", ["python", "gunicorn"])
+def test_single_entrypoint_serves_both_apis_and_stops_on_sigterm(tmp_path, launcher):
     api_port, admin_port = free_port(), free_port()
     while admin_port == api_port:
         admin_port = free_port()
@@ -38,9 +39,17 @@ def test_single_entrypoint_serves_both_apis_and_stops_on_sigterm(tmp_path):
         "ADMIN_BOT_TOKEN": "",
         "LZT_API_TOKEN": "",
     }
+    command = [sys.executable, "run.py", "--services", "api,admin-api,worker"]
+    if launcher == "gunicorn":
+        # Reproduce the hosting command and an outdated .env-style port.
+        env["API_PORT"] = "1"
+        command = [
+            sys.executable, "-m", "gunicorn", "run:app", "--worker-class", "gthread",
+            "--bind", f"127.0.0.1:{api_port}", "--workers", "2",
+        ]
     with (tmp_path / "runner.log").open("wb") as output:
         process = subprocess.Popen(
-            [sys.executable, "run.py", "--services", "api,admin-api,worker"],
+            command,
             cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT,
         )
         try:

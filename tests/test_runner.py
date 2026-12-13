@@ -1,10 +1,56 @@
 import asyncio
 import logging
+import os
+import runpy
+import sys
 from types import SimpleNamespace
 
 import pytest
 
-from run import SecretFilter, selected_services, supervise
+from run import ROOT, SecretFilter, launch_from_gunicorn, selected_services, supervise
+
+
+@pytest.mark.parametrize("binding,host,port", [
+    (("0.0.0.0", 80), "0.0.0.0", "80"),
+    (("127.0.0.1", 12345), "127.0.0.1", "12345"),
+    (("::", 8080), "::", "8080"),
+    (("", 5000), "0.0.0.0", "5000"),
+])
+def test_hosting_handoff_replaces_master_and_uses_allocated_port(monkeypatch, binding, host, port):
+    calls = []
+    monkeypatch.setenv("API_HOST", "127.0.0.1")
+    monkeypatch.setenv("API_PORT", "8000")
+    monkeypatch.setenv("PYTHONUNBUFFERED", "0")
+    monkeypatch.setattr(os, "execv", lambda executable, args: calls.append((executable, args)))
+    launch_from_gunicorn([binding])
+    assert calls == [(sys.executable, [sys.executable, str(ROOT / "run.py")])]
+    assert os.environ["API_HOST"] == host
+    assert os.environ["API_PORT"] == port
+    assert os.environ["PYTHONUNBUFFERED"] == "1"
+
+
+@pytest.mark.parametrize("bindings", [
+    [], [("0.0.0.0", 80), ("0.0.0.0", 81)], ["/tmp/app.sock"],
+    [3], [("0.0.0.0", 0)], [("0.0.0.0", 65536)], [("0.0.0.0", True)],
+])
+def test_hosting_handoff_rejects_unsupported_bind_before_exec(monkeypatch, bindings):
+    calls = []
+    monkeypatch.setattr(os, "execv", lambda *args: calls.append(args))
+    with pytest.raises(ValueError, match="TCP"):
+        launch_from_gunicorn(bindings)
+    assert calls == []
+
+
+def test_gunicorn_default_config_hands_parsed_addresses_to_runner(monkeypatch):
+    import run
+
+    addresses = [("0.0.0.0", 80)]
+    calls = []
+    monkeypatch.setattr(run, "launch_from_gunicorn", lambda value: calls.append(value))
+    config = runpy.run_path(str(ROOT / "gunicorn.conf.py"))
+    assert config["preload_app"] is False
+    config["on_starting"](SimpleNamespace(cfg=SimpleNamespace(address=addresses)))
+    assert calls == [addresses]
 
 
 def test_services_are_selected_without_unconfigured_bots():

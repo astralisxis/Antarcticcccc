@@ -41,6 +41,8 @@ python run.py
 
 На Windows вместо активации можно использовать `.venv\Scripts\python.exe`. Подробные команды для VPS — в [инструкции размещения](infra/README.md).
 
+Для Ohoster с принудительным `gunicorn run:app` добавлен `gunicorn.conf.py`: он передаёт запуск общему runner и использует выделенный хостингом порт. Главный файл остаётся `run.py`; оба файла должны находиться в корне загруженного проекта. [Условия этого режима](infra/README.md#ohoster-failed-to-find-attribute-app-in-run).
+
 | Команда | Поведение |
 | --- | --- |
 | `python run.py --check` | Проверить конфигурацию без внешних запросов |

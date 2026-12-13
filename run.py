@@ -19,6 +19,29 @@ SERVICE_NAMES = ("api", "admin-api", "worker", "customer-bot", "admin-bot")
 logger = logging.getLogger("antarctic.runner")
 
 
+def launch_from_gunicorn(addresses: list[tuple[str, int] | str | int]) -> None:
+    """Replace a host's Gunicorn master before it binds or forks workers.
+
+    The hosting allocation takes precedence over the development .env port.
+    One PID and the normal runner continue to own all services and signals.
+    """
+    if len(addresses) != 1:
+        raise ValueError("Antarctic hosting bootstrap requires one TCP bind")
+    address = addresses[0]
+    if (
+        not isinstance(address, tuple) or len(address) != 2
+        or not isinstance(address[0], str) or type(address[1]) is not int
+        or not 1 <= address[1] <= 65535
+    ):
+        raise ValueError("Antarctic hosting bootstrap requires a TCP host:port bind")
+    host, port = address
+    os.environ["API_HOST"] = host or "0.0.0.0"
+    os.environ["API_PORT"] = str(port)
+    os.environ["PYTHONUNBUFFERED"] = "1"
+    print("Antarctic: switching hosting Gunicorn to python run.py", file=sys.stderr, flush=True)
+    os.execv(sys.executable, [sys.executable, str(ROOT / "run.py")])
+
+
 class SecretFilter(logging.Filter):
     """Remove configured credentials even from third-party log messages."""
 
